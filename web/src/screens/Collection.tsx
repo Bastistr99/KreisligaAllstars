@@ -28,7 +28,7 @@ export function Collection() {
 
   return (
     <div className="screen collection">
-      <div className="section-head">
+      <div className="page-head">
         <h1>Sammlung</h1>
         <span className="quiet">{cards ? `${cards.length} Karten` : ""}</span>
       </div>

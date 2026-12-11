@@ -70,9 +70,9 @@ export function Onboarding({ api, onDone }: { api: Api; onDone: () => void }) {
 
 export function Brand() {
   return (
-    <div className="brand" aria-label="Kreisliga Allstars">
-      <span className="brand-a">Kreisliga</span>
-      <span className="brand-b">Allstars</span>
+    <div className="brand">
+      <span className="logo" aria-hidden="true">KA</span>
+      <span className="brand-name">Kreisliga Allstars</span>
     </div>
   );
 }

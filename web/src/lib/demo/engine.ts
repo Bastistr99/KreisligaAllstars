@@ -617,7 +617,7 @@ export function demoApi(liga?: LigaData | null): Api {
           : `${fmt(res.points)} von ${res.threshold} Punkten. Zurück auf Stufe 1.`;
       }),
       reset() { try { localStorage.removeItem(KEY); } catch { /* egal */ } s = createWorld(liga); },
-      label: () => (s.real ? "Demo mit echten Kadern, Ergebnisse simuliert" : "Demo-Liga mit erfundenen Vereinen"),
+      label: () => (s.real ? "Demo mit echten Kadern" : "Demo"),
     },
   };
   return api;

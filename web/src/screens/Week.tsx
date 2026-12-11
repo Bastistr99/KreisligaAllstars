@@ -21,6 +21,10 @@ export function Week() {
 
   return (
     <div className="screen week">
+      <div className="page-head">
+        <h1>Spielwoche</h1>
+        {g && <span className="quiet">{weekRange(g.starts_at, g.ends_at)}</span>}
+      </div>
       <Scoreboard state={state} firstKickoff={first} />
 
       {state.card_count === 0 && (
@@ -31,18 +35,18 @@ export function Week() {
       )}
 
       {g && state.lineup && (
-        <>
+        <section className="section">
           <div className="section-head">
-            <h2>Deine Aufstellung</h2>
-            <span className="quiet">{filled} von 5{state.lineup.captain_slot ? "" : filled ? ", noch kein Kapitän" : ""}</span>
+            <h2>Aufstellung</h2>
+            <span className="quiet">{filled} von 5 besetzt{state.lineup.captain_slot ? "" : filled ? ", kein Kapitän" : ""}</span>
           </div>
           <Pitch />
-          <p className="hint">Tippe auf einen Platz. Jeder Spieler bleibt tauschbar, bis sein Spiel anfängt.</p>
-        </>
+          <p className="hint">Tippe auf eine Position. Jeder Spieler bleibt tauschbar, bis sein Spiel anfängt.</p>
+        </section>
       )}
 
       {last && (
-        <section className="last">
+        <section className="panel last">
           <h2>Letzte Spielwoche</h2>
           <p>
             {last.starts_at && last.ends_at ? `${weekRange(last.starts_at, last.ends_at)}: ` : ""}
@@ -56,18 +60,17 @@ export function Week() {
       )}
 
       {g && (
-        <section className="fixtures">
+        <section className="section">
           <h2>Spiele dieser Woche</h2>
           {matches === null ? <p className="quiet">Spielplan wird geladen …</p>
             : matches.length === 0 ? <p className="quiet">Keine Spiele angesetzt.</p> : (
-            <ul>
+            <ul className="panel list fixtures">
               {matches.map((m) => (
                 <li key={m.id} className={m.cancelled ? "cancelled" : ""}>
                   <span className="fx-time">{dayTime(m.kickoff)}</span>
-                  <span className="fx-teams">{m.home} <span className="fx-dash">–</span> {m.away}</span>
-                  <span className="fx-res">
-                    {m.cancelled ? "abgesagt" : m.home_goals !== null ? `${m.home_goals}:${m.away_goals}` : ""}
-                  </span>
+                  <span className="fx-teams"><span>{m.home}</span><span>{m.away}</span></span>
+                  {m.cancelled ? <span className="fx-res off">abgesagt</span>
+                    : <span className="fx-res"><span>{m.home_goals ?? ""}</span><span>{m.away_goals ?? ""}</span></span>}
                 </li>
               ))}
             </ul>

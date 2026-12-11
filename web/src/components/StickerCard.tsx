@@ -4,32 +4,35 @@ import { form } from "../lib/format";
 
 const POS_NAME = { TW: "Torwart", ABW: "Abwehr", MF: "Mittelfeld", ST: "Sturm" } as const;
 
-/** Sammelsticker eines Spielers: Stufenband oben, Name gross, Form und Level unten. */
-export function StickerCard({ p, onClick, badge }: { p: Player; onClick?: () => void; badge?: string }) {
+/** Spielerkarte: Stufe als Linie oben, Name, Verein, drei Kennzahlen, Level. */
+export function StickerCard({ p, onClick, badge }: { p: Player; onClick?: () => void; badge?: { text: string; kind?: "new" | "up" } }) {
   const tier = p.tier ?? "stammspieler";
   const body = (
     <>
-      <span className="sticker-band">
-        <span className="sticker-pos" title={p.position ? POS_NAME[p.position] : "Position unbekannt"}>{p.position ?? "?"}</span>
-        <span className="sticker-tier">{p.tier ? TIER_LABEL[p.tier] : "ohne Stufe"}</span>
+      <span className="pcard-top">
+        <span className="pos" title={p.position ? POS_NAME[p.position] : "Position unbekannt"}>{p.position ?? "?"}</span>
+        {badge ? <span className={`pcard-badge ${badge.kind === "up" ? "up" : ""}`}>{badge.text}</span>
+          : <span className="tier-label"><i className="tier-dot" />{p.tier ? TIER_LABEL[p.tier] : "ohne Stufe"}</span>}
       </span>
-      <span className="sticker-name">
-        <span className="sticker-first">{p.first_name}</span>
-        <span className="sticker-last">{p.last_name}</span>
+      <span className="pcard-first">{p.first_name}</span>
+      <span className="pcard-last">{p.last_name}</span>
+      <span className="pcard-club">{p.team_name}</span>
+      <span className="pcard-stats">
+        <span title="Basispunkte pro Einsatz"><small>Form</small><b>{form(p.form)}</b></span>
+        <span><small>Spiele</small><b>{p.season_matches}</b></span>
+        <span><small>Tore</small><b>{p.season_goals}</b></span>
       </span>
-      <span className="sticker-team">{p.team_name}</span>
-      <span className="sticker-foot">
-        <span className="sticker-form" title="Basispunkte pro Einsatz">Form {form(p.form)}</span>
+      <span className="pcard-foot">
+        <span>Level {p.level ?? 0}</span>
         <Level n={p.level ?? 0} />
       </span>
-      {badge && <span className="sticker-badge">{badge}</span>}
     </>
   );
   return onClick ? (
-    <button type="button" className={`sticker tier-${tier}`} onClick={onClick}
+    <button type="button" className={`pcard tier-${tier}`} onClick={onClick}
       aria-label={`${p.first_name} ${p.last_name}, ${p.team_name}`}>{body}</button>
   ) : (
-    <div className={`sticker tier-${tier}`}>{body}</div>
+    <div className={`pcard tier-${tier}`}>{body}</div>
   );
 }
 

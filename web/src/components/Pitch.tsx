@@ -4,7 +4,7 @@ import type { LineupSlot, Player, Slot } from "../lib/types";
 import { SLOT_LABEL, fits } from "../lib/types";
 import { dayTime, form, kickoff, pts, reached } from "../lib/format";
 import { Sheet } from "./Sheet";
-import { Level, TierDot } from "./StickerCard";
+import { TierDot } from "./StickerCard";
 
 const isLocked = (p: Player | null, now: string) => reached(p?.lock_at, now);
 
@@ -19,7 +19,7 @@ export function Pitch() {
     <section className="pitch-wrap" aria-label="Deine Aufstellung">
       <div className="pitch">
         <div className="pitch-lines" aria-hidden="true">
-          <span className="pl-box" /><span className="pl-small" /><span className="pl-arc" /><span className="pl-spot" />
+          <span className="pl-frame" /><span className="pl-circle" /><span className="pl-box" /><span className="pl-small" /><span className="pl-arc" />
         </div>
         <div className="pitch-row"><SlotChip s={by("ST")} onOpen={setOpen} /></div>
         <div className="pitch-row two"><SlotChip s={by("MF")} onOpen={setOpen} /><SlotChip s={by("JOKER")} onOpen={setOpen} /></div>
@@ -39,7 +39,7 @@ function SlotChip({ s, onOpen }: { s: LineupSlot; onOpen: (s: Slot) => void }) {
     return (
       <button type="button" className="slot empty" onClick={() => onOpen(s.slot)}>
         <span className="slot-plus" aria-hidden="true">+</span>
-        <span className="slot-label">{SLOT_LABEL[s.slot]}</span>
+        <span className="slot-pos">{SLOT_LABEL[s.slot]}</span>
       </button>
     );
   }
@@ -47,20 +47,15 @@ function SlotChip({ s, onOpen }: { s: LineupSlot; onOpen: (s: Slot) => void }) {
   return (
     <button type="button" className={`slot filled tier-${p.tier ?? "stammspieler"}`} onClick={() => onOpen(s.slot)}
       aria-label={`${SLOT_LABEL[s.slot]}: ${p.first_name} ${p.last_name}${s.captain ? ", Kapitän" : ""}`}>
-      <span className="slot-top">
-        <span className="slot-label">{SLOT_LABEL[s.slot]}</span>
-        {s.captain && <span className="armband" title="Kapitän: +20 %">C</span>}
-      </span>
+      <span className="slot-pos">{SLOT_LABEL[s.slot]}</span>
+      {s.captain && <span className="cap" title="Kapitän: +20 %">C</span>}
       <span className="slot-name">{p.last_name}</span>
-      <span className="slot-meta">
-        {p.points !== null ? <strong>{pts(p.points)} P.</strong>
-          : nm?.cancelled ? <em>abgesagt</em>
-          : state.gameweek && state.gameweek.status !== "open" && locked ? "0 P., kein Einsatz"
-          : nm ? <>{nm.home ? "gg." : "bei"} {nm.opponent}</> : "kein Spiel"}
-      </span>
-      <span className="slot-meta quiet">
-        {locked ? "gesperrt" : nm && !nm.cancelled ? dayTime(nm.kickoff) : ""}
-      </span>
+      {p.points !== null ? <span className="slot-meta pts">{pts(p.points)} Punkte</span>
+        : nm?.cancelled ? <span className="slot-meta"><em>Spiel abgesagt</em></span>
+        : state.gameweek && state.gameweek.status !== "open" && locked ? <span className="slot-meta">kein Einsatz</span>
+        : nm ? <span className="slot-meta">{nm.home ? "gegen" : "bei"} {nm.opponent}</span>
+        : <span className="slot-meta">kein Spiel</span>}
+      <span className="slot-meta">{locked && p.points === null && !(state.gameweek && state.gameweek.status !== "open") ? "läuft" : nm && !nm.cancelled && p.points === null && !locked ? dayTime(nm.kickoff) : ""}</span>
     </button>
   );
 }
@@ -123,9 +118,8 @@ function Picker({ slot, current, onClose }: { slot: Slot; current: LineupSlot; o
                       <span className="pick-sub">{c.team_name}, Form {form(c.form)}</span>
                     </span>
                     <span className="pick-side">
-                      {nm?.cancelled ? <em>abgesagt</em> : nm ? <>{nm.home ? "gg." : "bei"} {nm.opponent}<br /><span className="quiet">{lock ? "gesperrt" : kickoff(nm.kickoff)}</span></> : <span className="quiet">kein Spiel</span>}
+                      {nm?.cancelled ? <em>Spiel abgesagt</em> : nm ? <>{nm.home ? "gegen" : "bei"} {nm.opponent}<br />{lock ? "läuft schon" : kickoff(nm.kickoff)}</> : "kein Spiel"}
                     </span>
-                    <Level n={c.level ?? 0} />
                   </button>
                 </li>
               );

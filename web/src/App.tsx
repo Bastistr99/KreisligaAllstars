@@ -93,7 +93,7 @@ export function App({ api }: { api: Api }) {
     <Game.Provider value={ctx}>
       <div className="app">
         <header className="top">
-          <a href="#woche" className="wordmark" aria-label="Kreisliga Allstars, zur Spielwoche">Kreisliga <b>Allstars</b></a>
+          <a href="#woche" className="brand-mark" aria-label="Kreisliga Allstars, zur Spielwoche"><span className="logo" aria-hidden="true">KA</span>Kreisliga Allstars</a>
           <div className="top-right">
             <span className="who">{state!.profile.username}</span>
             <ConfirmButton className="link-btn" confirmLabel={api.mode === "demo" ? "Wirklich alles löschen?" : "Wirklich abmelden?"}
@@ -134,7 +134,7 @@ function DemoBar() {
     <div className="demobar" role="region" aria-label="Demo-Steuerung">
       <span>{api.demo!.label()}, Spielzeit <strong>{kickoff(state.now)}</strong></span>
       <button type="button" className="btn small" disabled={busy || !state.gameweek} onClick={step}>
-        {phase === "before" ? "Spieltag anpfeifen" : "Woche abschließen"}
+        {phase === "before" ? "Spieltag simulieren" : "Woche abschließen"}
       </button>
     </div>
   );

@@ -18,35 +18,41 @@ export function Packs() {
 
   return (
     <div className="screen packs">
-      <div className="section-head">
+      <div className="page-head">
         <h1>Packs</h1>
         <span className="quiet">{state.card_count} Karten in deiner Sammlung</span>
       </div>
 
-      <div className={`daily ${state.profile!.daily_available ? "" : "used"}`}>
-        <div>
-          <h2>Tagespack</h2>
-          <p>{state.profile!.daily_available ? "Drei Karten, einmal pro Tag." : "Heute schon abgeholt. Morgen gibt es das nächste."}</p>
+      <div className="panel">
+        <div className="pack-row">
+          <PackIcon kind="daily" />
+          <div>
+            <div className="pack-title">Tagespack</div>
+            <div className="pack-sub">{state.profile!.daily_available ? "3 Karten, einmal pro Tag" : "Heute abgeholt, morgen gibt es das nächste"}</div>
+          </div>
+          <button type="button" className="btn primary small" disabled={!state.profile!.daily_available} onClick={claim}>Abholen</button>
         </div>
-        <button type="button" className="btn primary" disabled={!state.profile!.daily_available} onClick={claim}>Abholen</button>
       </div>
 
-      {state.packs.length === 0 ? (
-        <p className="empty-note">Keine ungeöffneten Packs. Neue gibt es täglich und für jede erreichte Stufe.</p>
-      ) : (
-        <ul className="pack-shelf">
-          {state.packs.map((p) => (
-            <li key={p.id}>
-              <button type="button" className={`packet kind-${p.kind}`} onClick={() => open(p)}>
-                <span className="packet-label">{p.label}</span>
-                <span className="packet-count">{p.size}</span>
-                <span className="packet-sub">{p.size === 1 ? "Karte" : "Karten"}{p.min_tier ? `, mind. 1 ${TIER_LABEL[p.min_tier]}` : ""}</span>
-                <span className="packet-cta">Öffnen</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section className="section">
+        <h2>Ungeöffnet</h2>
+        {state.packs.length === 0 ? (
+          <p className="empty-note">Keine ungeöffneten Packs. Neue gibt es täglich und für jede erreichte Stufe.</p>
+        ) : (
+          <ul className="panel list">
+            {state.packs.map((p) => (
+              <li key={p.id} className="pack-row">
+                <PackIcon kind={p.kind} />
+                <div>
+                  <div className="pack-title">{p.label}</div>
+                  <div className="pack-sub">{p.size} {p.size === 1 ? "Karte" : "Karten"}{p.min_tier ? `, davon mindestens 1 ${TIER_LABEL[p.min_tier]}` : ""}</div>
+                </div>
+                <button type="button" className="btn small" onClick={() => open(p)}>Öffnen</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {opening && <Opening pack={opening.pack} cards={opening.cards} onDone={async () => { setOpening(null); await reload(); }} />}
     </div>
@@ -65,11 +71,11 @@ function Opening({ pack, cards, onDone }: { pack: PackInfo; cards: Player[]; onD
         {cards.map((c, i) => (
           <li key={c.id} className={shown[i] ? "flipped" : ""}>
             {shown[i] ? (
-              <StickerCard p={c} badge={c.new ? "Neu" : `Level ${c.level}`} />
+              <StickerCard p={c} badge={c.new ? { text: "Neu", kind: "new" } : { text: `Level ${c.level}`, kind: "up" }} />
             ) : (
               <button type="button" className={`card-back tier-${c.tier ?? "stammspieler"}`} onClick={() => flip(i)}
                 aria-label={`Karte ${i + 1} aufdecken`}>
-                <span>KA</span>
+                <span className="logo">KA</span>
               </button>
             )}
           </li>
@@ -80,5 +86,16 @@ function Opening({ pack, cards, onDone }: { pack: PackInfo; cards: Player[]; onD
         <button type="button" className="btn primary" onClick={onDone}>{all ? "In die Sammlung" : "Später ansehen"}</button>
       </div>
     </div>
+  );
+}
+
+function PackIcon({ kind }: { kind: string }) {
+  return (
+    <span className={`pack-icon kind-${kind}`} aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <rect x="7" y="3" width="12" height="16" rx="2" />
+        <path d="M5 6.5v12A2.5 2.5 0 0 0 7.5 21H16" />
+      </svg>
+    </span>
   );
 }
