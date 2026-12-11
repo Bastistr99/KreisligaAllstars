@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fupa  # noqa: E402
 
 BERLIN = ZoneInfo("Europe/Berlin")
-MIN_TEAMS, MAX_TEAMS, MIN_PLAYERS = 8, 24, 11
+MIN_TEAMS, MAX_TEAMS, MIN_PLAYERS = 5, 24, 11
 
 
 def log(*a):
@@ -70,7 +70,13 @@ def job_matches(db, leagues, today):
     d_from = (today - dt.timedelta(days=14)).isoformat()
     d_to = (today + dt.timedelta(days=35)).isoformat()
     for league in leagues:
-        ms = fupa.league_matches(league, d_from, d_to, today.isoformat())
+        try:
+            ms = fupa.league_matches(league, d_from, d_to, today.isoformat())
+        except fupa.Blocked:
+            raise
+        except fupa.FetchError as e:
+            log(f"  ! {league}: {e}")
+            continue
         if not ms:
             log(f"  {league}: keine Spiele zwischen {d_from} und {d_to}")
             continue
@@ -80,32 +86,30 @@ def job_matches(db, leagues, today):
 
 
 def job_squads(db, leagues):
-    payloads = []
+    """Kader aller Ligen. Eine Liga wird nur gespeichert, wenn alle ihre Teams geladen wurden.
+    Gibt False zurueck, wenn mindestens eine Liga fehlt (dann darf nicht gewertet werden)."""
+    ok = True
     for league in leagues:
-        season, slugs = fupa.league_teams(league)
-        if not MIN_TEAMS <= len(slugs) <= MAX_TEAMS:
-            raise SystemExit(f"{league}: {len(slugs)} Teams gefunden, erwartet {MIN_TEAMS} bis {MAX_TEAMS}. Abbruch.")
-        teams, problems = [], []
-        for slug in slugs:
-            try:
+        try:
+            season, slugs = fupa.league_teams(league)
+            if not MIN_TEAMS <= len(slugs) <= MAX_TEAMS:
+                raise fupa.FetchError(f"{len(slugs)} Teams in der Tabelle, erwartet {MIN_TEAMS} bis {MAX_TEAMS}")
+            teams = []
+            for slug in slugs:
                 name, players = fupa.team_squad(slug)
-            except fupa.Blocked:
-                raise
-            except fupa.FetchError as e:
-                problems.append(str(e))
-                continue
-            if len(players) < MIN_PLAYERS:
-                problems.append(f"{slug}: nur {len(players)} Spieler")
-            teams.append({"slug": slug, "name": name, "players": players})
-            log(f"  {name:<36} {len(players):>3} Spieler")
-        if problems:
-            raise SystemExit(f"{league}: nichts gespeichert, {len(problems)} Problem(e): " + "; ".join(problems))
+                note = f"  (wenig Spieler bei FuPa gepflegt)" if len(players) < MIN_PLAYERS else ""
+                teams.append({"slug": slug, "name": name, "players": players})
+                log(f"  {name:<36} {len(players):>3} Spieler{note}")
+        except fupa.Blocked:
+            raise
+        except fupa.FetchError as e:
+            log(f"  ! {league}: nichts gespeichert ({e})")
+            ok = False
+            continue
         # Zeitpunkt setzt die Datenbank selbst (Schnappschuss = Zeitpunkt des Speicherns)
-        payloads.append({"league": {"slug": league, "season": season}, "teams": teams})
-    # erst speichern, wenn alle Ligen vollstaendig sind
-    for p in payloads:
-        res = db.rpc("ingest_squads", {"payload": p})
-        log(f"  {p['league']['slug']}: gespeichert -> {res}")
+        res = db.rpc("ingest_squads", {"payload": {"league": {"slug": league, "season": season}, "teams": teams}})
+        log(f"  {league}: gespeichert -> {res}")
+    return ok
 
 
 def job_pages(db, kind, season):
@@ -142,7 +146,11 @@ def job_export_demo(leagues, today, out_path):
     data = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "leagues": [], "teams": [], "players": [], "matches": []}
     for league in leagues:
-        season, slugs = fupa.league_teams(league)
+        try:
+            season, slugs = fupa.league_teams(league)
+        except fupa.FetchError as e:
+            log(f"  ! {league}: {e}")
+            continue
         data["leagues"].append({"slug": league, "season": season})
         for slug in slugs:
             name, players = fupa.team_squad(slug)
@@ -194,7 +202,8 @@ def main():
         if args.job == "matches":
             job_matches(db, leagues, today)
         elif args.job == "squads":
-            job_squads(db, leagues)
+            if not job_squads(db, leagues):
+                sys.exit("Mindestens eine Liga konnte nicht geladen werden.")
         elif args.job == "pages-before":
             job_pages(db, "before", season)
         elif args.job == "pages-after":
@@ -205,7 +214,8 @@ def main():
             job_export_demo(leagues, today, args.out)
         elif args.job == "weekly":
             log("Kader")
-            job_squads(db, leagues)
+            if not job_squads(db, leagues):
+                sys.exit("Mindestens eine Liga fehlt, deshalb keine Wertung. Job spaeter erneut starten.")
             log("Spielerseiten nachher")
             job_pages(db, "after", season)
             log("Wertung")
