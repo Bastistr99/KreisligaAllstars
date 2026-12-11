@@ -1,1 +1,12 @@
+node_modules/
+web/dist/
 .env
+web/.env
+out/
+__pycache__/
+fupa_spike_out/
+*.pyc
+.DS_Store
+*.tsbuildinfo
+# echte Spielerdaten nur lokal
+web/public/liga.json

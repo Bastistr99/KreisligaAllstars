@@ -1,0 +1,3 @@
+# FuPa-Ligen, die importiert werden: der Teil nach /league/ in der Adresse.
+# Eine Liga pro Zeile. Neue Liga = neue Zeile, beim naechsten Lauf ist sie dabei.
+kreisliga-a3-donau-iller

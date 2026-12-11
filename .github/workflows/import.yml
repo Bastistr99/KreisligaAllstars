@@ -1,0 +1,56 @@
+name: FuPa-Import
+
+# Zeiten in UTC. Deutsche Zeit ist im Winter UTC+1, im Sommer UTC+2.
+# GitHub startet geplante Laeufe manchmal mit einigen Minuten Verspaetung.
+on:
+  schedule:
+    - cron: "0 4 * * *"       # taeglich 5/6 Uhr: Spielplan, Ergebnisse, Absagen
+    - cron: "0 16 * * 5"      # Fr 17/18 Uhr: Vorher-Stand der Spielerseiten
+    - cron: "0 6 * * 6,0"     # Sa + So 7/8 Uhr: Vorher-Stand
+    - cron: "0 10 * * 6,0"    # Sa + So 11/12 Uhr: Vorher-Stand
+    - cron: "0 6 * * 1"       # Mo 7/8 Uhr: Kader, Spielerseiten, vorlaeufige Wertung
+    - cron: "30 4 * * 3"      # Mi 5:30/6:30 Uhr: Kader, Spielerseiten, endgueltige Wertung
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job"
+        required: true
+        default: matches
+        type: choice
+        options: [matches, squads, pages-before, pages-after, score, weekly]
+
+concurrency:
+  group: fupa-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Job bestimmen
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "0 4 * * *")   JOB=matches ;;
+            "0 16 * * 5"|"0 6 * * 6,0"|"0 10 * * 6,0") JOB=pages-before ;;
+            "0 6 * * 1"|"30 4 * * 3") JOB=weekly ;;
+            *) JOB="${{ inputs.job }}" ;;
+          esac
+          echo "job=$JOB" >> "$GITHUB_OUTPUT"
+      - name: Import
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_KEY" ]; then
+            echo "Supabase-Secrets fehlen noch, Import uebersprungen."
+            exit 0
+          fi
+          # Vor dem Mittwochslauf erst den Spielplan aktualisieren, damit Ergebnisse und Absagen stimmen
+          if [ "${{ steps.pick.outputs.job }}" = "weekly" ]; then python importer/run.py matches; fi
+          python importer/run.py "${{ steps.pick.outputs.job }}"
